@@ -1,0 +1,27 @@
+name: calc991
+description: Free offline scientific calculator modeled on Casio fx-991 class features (natural display, CAS-style calculus, graphing, solvers, matrices, stats).
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+  flutter: '>=3.19.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.1.2            # simple state management
+  shared_preferences: ^2.2.3  # history + settings persistence
+  flutter_math_fork: ^0.7.2   # LaTeX rendering for natural textbook display
+  exath_engine: ^1.0.1        # Rust-based offline CAS via FFI & WASM (MIT/Apache-2.0)
+  ffi: ^2.1.0
+  data: ^0.15.2               # Eigenvalue/LU/QR & high-precision distributions
+  units_converter: ^3.3.2     # Comprehensive offline unit conversions
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

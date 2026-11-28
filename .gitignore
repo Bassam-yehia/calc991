@@ -1,0 +1,11 @@
+.dart_tool/
+build/
+.flutter-plugins*
+.packages
+pubspec.lock
+.idea/
+.vscode/
+*.iml
+android/.kotlin/
+coverage/
+.DS_Store

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -38,20 +40,81 @@ const List<List<KeyDef>> sciRows = [
     KeyDef('°′″', action: 'dms', kind: KeyKind.action, shiftLabel: 'ENG'),
   ],
   [
-    KeyDef('(-)', insert: '-', shiftLabel: '∠', shiftInsert: '∠', alphaLabel: 'A', alphaInsert: 'A'),
-    KeyDef('hyp', action: 'hyp', kind: KeyKind.action, shiftLabel: 'arg', shiftInsert: 'arg(', alphaLabel: 'B', alphaInsert: 'B'),
-    KeyDef('sin', insert: 'sin(', shiftLabel: 'sin⁻¹', shiftInsert: 'asin(', alphaLabel: 'C', alphaInsert: 'C'),
-    KeyDef('cos', insert: 'cos(', shiftLabel: 'cos⁻¹', shiftInsert: 'acos(', alphaLabel: 'D', alphaInsert: 'D'),
-    KeyDef('tan', insert: 'tan(', shiftLabel: 'tan⁻¹', shiftInsert: 'atan(', alphaLabel: 'E', alphaInsert: 'E'),
-    KeyDef('S⇔D', action: 'sd', kind: KeyKind.action, alphaLabel: 'F', alphaInsert: 'F'),
+    KeyDef(
+      '(-)',
+      insert: '-',
+      shiftLabel: '∠',
+      shiftInsert: '∠',
+      alphaLabel: 'A',
+      alphaInsert: 'A',
+    ),
+    KeyDef(
+      'hyp',
+      action: 'hyp',
+      kind: KeyKind.action,
+      shiftLabel: 'arg',
+      shiftInsert: 'arg(',
+      alphaLabel: 'B',
+      alphaInsert: 'B',
+    ),
+    KeyDef(
+      'sin',
+      insert: 'sin(',
+      shiftLabel: 'sin⁻¹',
+      shiftInsert: 'asin(',
+      alphaLabel: 'C',
+      alphaInsert: 'C',
+    ),
+    KeyDef(
+      'cos',
+      insert: 'cos(',
+      shiftLabel: 'cos⁻¹',
+      shiftInsert: 'acos(',
+      alphaLabel: 'D',
+      alphaInsert: 'D',
+    ),
+    KeyDef(
+      'tan',
+      insert: 'tan(',
+      shiftLabel: 'tan⁻¹',
+      shiftInsert: 'atan(',
+      alphaLabel: 'E',
+      alphaInsert: 'E',
+    ),
+    KeyDef(
+      'S⇔D',
+      action: 'sd',
+      kind: KeyKind.action,
+      alphaLabel: 'F',
+      alphaInsert: 'F',
+    ),
   ],
   [
     KeyDef('STO', action: 'sto', kind: KeyKind.action, shiftLabel: 'M+'),
     KeyDef('RCL', action: 'rcl', kind: KeyKind.action, shiftLabel: 'M−'),
     KeyDef('(', shiftLabel: '%', shiftInsert: '%'),
-    KeyDef(')', shiftLabel: '=', shiftInsert: '=', alphaLabel: 'X', alphaInsert: 'X'),
-    KeyDef(',', insert: ',', shiftLabel: 'x!', shiftInsert: '!', alphaLabel: 'Y', alphaInsert: 'Y'),
-    KeyDef('i', shiftLabel: 'Pol', shiftInsert: 'Pol(', alphaLabel: 'M', alphaInsert: 'M'),
+    KeyDef(
+      ')',
+      shiftLabel: '=',
+      shiftInsert: '=',
+      alphaLabel: 'X',
+      alphaInsert: 'X',
+    ),
+    KeyDef(
+      ',',
+      insert: ',',
+      shiftLabel: 'x!',
+      shiftInsert: '!',
+      alphaLabel: 'Y',
+      alphaInsert: 'Y',
+    ),
+    KeyDef(
+      'i',
+      shiftLabel: 'Pol',
+      shiftInsert: 'Pol(',
+      alphaLabel: 'M',
+      alphaInsert: 'M',
+    ),
   ],
 ];
 
@@ -80,14 +143,96 @@ const List<List<KeyDef>> numRows = [
   [
     KeyDef('0', dark: false, shiftLabel: 'Ran#', shiftInsert: 'Ran#'),
     KeyDef('.', dark: false, shiftLabel: 'RanInt', shiftInsert: 'randInt('),
-    KeyDef('×10ˣ', insert: '*10^', dark: false, shiftLabel: 'π', shiftInsert: 'pi', alphaLabel: 'e', alphaInsert: 'e'),
+    KeyDef(
+      '×10ˣ',
+      insert: '*10^',
+      dark: false,
+      shiftLabel: 'π',
+      shiftInsert: 'pi',
+      alphaLabel: 'e',
+      alphaInsert: 'e',
+    ),
     KeyDef('Ans', dark: false, shiftLabel: 'DRG'),
     KeyDef('=', action: 'eq', kind: KeyKind.action),
   ],
 ];
 
+/// Keypad geometry, worked out from the space the keypad is given so the keys
+/// stay close to square instead of stretching into slabs on tall or wide
+/// screens.
+class KeypadMetrics {
+  final double gap;
+  final double controlHeight;
+  final double sciRowHeight;
+  final double numRowHeight;
+  final double sciKeyWidth;
+  final double numKeyWidth;
+
+  const KeypadMetrics({
+    required this.gap,
+    required this.controlHeight,
+    required this.sciRowHeight,
+    required this.numRowHeight,
+    required this.sciKeyWidth,
+    required this.numKeyWidth,
+  });
+
+  static const int rowCount = 9;
+
+  double get totalHeight =>
+      controlHeight +
+      sciRowHeight * 4 +
+      numRowHeight * 4 +
+      gap * (rowCount - 1);
+
+  /// [width] is the width the keypad actually gets; [maxHeight] caps the whole
+  /// block so the display above it always keeps its room.
+  factory KeypadMetrics.resolve({required double width, double? maxHeight}) {
+    const gap = 6.0;
+    final sciWidth = math.max(1.0, (width - gap * 5) / 6);
+    final numWidth = math.max(1.0, (width - gap * 4) / 5);
+    var numHeight = (numWidth * 1.02).clamp(46.0, 88.0);
+    var sciHeight = (sciWidth * 0.92).clamp(36.0, 66.0);
+    var controlHeight = 34.0;
+
+    if (maxHeight != null) {
+      final fixed = controlHeight + gap * (rowCount - 1);
+      final room = maxHeight - fixed;
+      final needed = sciHeight * 4 + numHeight * 4;
+      if (room > 0 && needed > room) {
+        final scale = room / needed;
+        sciHeight = math.max(30.0, sciHeight * scale);
+        numHeight = math.max(40.0, numHeight * scale);
+      }
+    }
+
+    return KeypadMetrics(
+      gap: gap,
+      controlHeight: controlHeight,
+      sciRowHeight: sciHeight,
+      numRowHeight: numHeight,
+      sciKeyWidth: sciWidth,
+      numKeyWidth: numWidth,
+    );
+  }
+}
+
+enum _KeyRole {
+  digit,
+  operator,
+  function,
+  control,
+  equals,
+  del,
+  ac,
+  shift,
+  alpha,
+}
+
 class Keypad extends StatelessWidget {
-  const Keypad({super.key});
+  final KeypadMetrics metrics;
+
+  const Keypad({super.key, required this.metrics});
 
   Key? _keyForControl(KeyDef k) {
     if (k.action == 'left') return const ValueKey('nav_left');
@@ -109,23 +254,7 @@ class Keypad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<CalculatorState>();
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final scheme = theme.colorScheme;
-
-    // Authentic scientific hardware-inspired key colors
-    final shiftColor = isDark ? const Color(0xFF8C6200) : const Color(0xFFFFD54F);
-    final shiftFg = isDark ? Colors.white : const Color(0xFF3E2723);
-    final alphaColor = isDark ? const Color(0xFF8B2E3C) : const Color(0xFFFFAB91);
-    final alphaFg = isDark ? Colors.white : const Color(0xFF4E1118);
-    final delColor = isDark ? const Color(0xFFBF5000) : const Color(0xFFFFB74D);
-    final acColor = isDark ? const Color(0xFFB71C1C) : const Color(0xFFE57373);
-    final delAcFg = isDark ? Colors.white : const Color(0xFF211111);
-    final sciBg = isDark ? const Color(0xFF252A34) : const Color(0xFFDFE5EC);
-    final sciFg = isDark ? const Color(0xFFE8ECF4) : const Color(0xFF1A2230);
-    final ctrlBg = isDark ? const Color(0xFF2F3643) : const Color(0xFFD0D8E4);
-    final numBg = isDark ? const Color(0xFF3B4252) : const Color(0xFFFFFFFF);
-    final numFg = isDark ? const Color(0xFFF5F7FA) : const Color(0xFF14181F);
+    final palette = _Palette.of(context);
 
     void handleTap(KeyDef k) {
       HapticFeedback.selectionClick();
@@ -177,110 +306,86 @@ class Keypad extends StatelessWidget {
       context.read<CalculatorState>().onKey(k);
     }
 
-    Color bgFor(KeyDef k) {
-      if (k.action == 'eq') return scheme.primary;
-      if (k.action == 'del') return delColor;
-      if (k.action == 'ac') return acColor;
-      if (k.kind == KeyKind.shift) {
-        return state.shift ? Colors.amber.shade600 : shiftColor;
-      }
-      if (k.kind == KeyKind.alpha) {
-        return state.alpha ? Colors.deepOrange.shade500 : alphaColor;
-      }
-      if ((k.action == 'sto' && state.stoPending) ||
-          (k.action == 'rcl' && state.rclPending)) {
-        return scheme.primaryContainer;
-      }
-      return k.dark ? sciBg : numBg;
-    }
+    final controlRow = SizedBox(
+      height: metrics.controlHeight,
+      child: Row(
+        spacing: metrics.gap,
+        children: [
+          for (final k in controlRowKeys)
+            Expanded(
+              child: _KeyButton(
+                key: _keyForControl(k),
+                def: k,
+                shifted: state.shift,
+                alphad: state.alpha,
+                label: k.label,
+                palette: palette,
+                height: metrics.controlHeight,
+                fontSize: math.min(11.0, metrics.controlHeight * 0.38),
+                radius: 8,
+                compact: true,
+                onTap: () => handleTap(k),
+              ),
+            ),
+        ],
+      ),
+    );
 
-    Color fgFor(KeyDef k) {
-      if (k.action == 'eq') return scheme.onPrimary;
-      if (k.action == 'del' || k.action == 'ac') return delAcFg;
-      if (k.kind == KeyKind.shift) return state.shift ? Colors.black : shiftFg;
-      if (k.kind == KeyKind.alpha) return state.alpha ? Colors.white : alphaFg;
-      return k.dark ? sciFg : numFg;
-    }
+    Widget functionRow(List<KeyDef> row) => SizedBox(
+      height: metrics.sciRowHeight,
+      child: Row(
+        spacing: metrics.gap,
+        children: [
+          for (final k in row)
+            Expanded(
+              child: _KeyButton(
+                key: _keyForSci(k),
+                def: k,
+                shifted: state.shift,
+                alphad: state.alpha,
+                label: k.label,
+                palette: palette,
+                height: metrics.sciRowHeight,
+                fontSize: (metrics.sciRowHeight * 0.42).clamp(12.0, 17.0),
+                radius: 12,
+                compact: true,
+                onTap: () => handleTap(k),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    Widget numberRow(List<KeyDef> row) => SizedBox(
+      height: metrics.numRowHeight,
+      child: Row(
+        spacing: metrics.gap,
+        children: [
+          for (final k in row)
+            Expanded(
+              child: _KeyButton(
+                def: k,
+                shifted: state.shift,
+                alphad: state.alpha,
+                label: k.label,
+                palette: palette,
+                height: metrics.numRowHeight,
+                fontSize: (metrics.numRowHeight * 0.42).clamp(18.0, 30.0),
+                radius: 16,
+                compact: false,
+                onTap: () => handleTap(k),
+              ),
+            ),
+        ],
+      ),
+    );
 
     return Column(
+      spacing: metrics.gap,
       children: [
-        SizedBox(
-          height: 30,
-          child: Row(
-            children: [
-              for (final k in controlRowKeys)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 1.5, vertical: 1),
-                    child: _KeyButton(
-                      key: _keyForControl(k),
-                      def: k,
-                      shifted: state.shift,
-                      alphad: state.alpha,
-                      label: k.label,
-                      bgColor: k.kind == KeyKind.shift || k.kind == KeyKind.alpha
-                          ? bgFor(k)
-                          : ctrlBg,
-                      fgColor: k.kind == KeyKind.shift || k.kind == KeyKind.alpha
-                          ? fgFor(k)
-                          : sciFg,
-                      compact: true,
-                      onTap: () => handleTap(k),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        for (final row in sciRows)
-          Expanded(
-            flex: 9,
-            child: Row(
-              children: [
-                for (final k in row)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.all(1.5),
-                      child: _KeyButton(
-                        key: _keyForSci(k),
-                        def: k,
-                        shifted: state.shift,
-                        alphad: state.alpha,
-                        label: k.label,
-                        bgColor: bgFor(k),
-                        fgColor: fgFor(k),
-                        compact: true,
-                        onTap: () => handleTap(k),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        for (final row in numRows)
-          Expanded(
-            flex: 12,
-            child: Row(
-              children: [
-                for (final k in row)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.all(2),
-                      child: _KeyButton(
-                        def: k,
-                        shifted: state.shift,
-                        alphad: state.alpha,
-                        label: k.label,
-                        bgColor: bgFor(k),
-                        fgColor: fgFor(k),
-                        compact: false,
-                        onTap: () => handleTap(k),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+        controlRow,
+        for (final row in sciRows) functionRow(row),
+        for (final row in numRows) numberRow(row),
       ],
     );
   }
@@ -291,8 +396,10 @@ class _KeyButton extends StatelessWidget {
   final bool shifted;
   final bool alphad;
   final String label;
-  final Color bgColor;
-  final Color fgColor;
+  final _Palette palette;
+  final double height;
+  final double fontSize;
+  final double radius;
   final bool compact;
   final VoidCallback onTap;
 
@@ -302,45 +409,66 @@ class _KeyButton extends StatelessWidget {
     required this.shifted,
     required this.alphad,
     required this.label,
-    required this.bgColor,
-    required this.fgColor,
+    required this.palette,
+    required this.height,
+    required this.fontSize,
+    required this.radius,
     required this.compact,
     required this.onTap,
   });
 
+  _KeyRole get _role {
+    if (def.action == 'eq') return _KeyRole.equals;
+    if (def.action == 'del') return _KeyRole.del;
+    if (def.action == 'ac') return _KeyRole.ac;
+    if (def.kind == KeyKind.shift) return _KeyRole.shift;
+    if (def.kind == KeyKind.alpha) return _KeyRole.alpha;
+    if (const {'×', '÷', '+', '−'}.contains(def.label))
+      return _KeyRole.operator;
+    if (def.kind == KeyKind.action) return _KeyRole.control;
+    if (!def.dark) return _KeyRole.digit;
+    return _KeyRole.function;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final role = _role;
+    final isActiveToggle =
+        (role == _KeyRole.shift && shifted) ||
+        (role == _KeyRole.alpha && alphad) ||
+        ((def.action == 'sto' && context.watch<CalculatorState>().stoPending) ||
+            (def.action == 'rcl' &&
+                context.watch<CalculatorState>().rclPending));
+
+    final bg = palette.backgroundFor(role, active: isActiveToggle);
+    final fg = palette.foregroundFor(role, active: isActiveToggle);
     final hasMicro = def.shiftLabel != null || def.alphaLabel != null;
-    final shiftColor = shifted
-        ? (isDark ? const Color(0xFFFFCA28) : const Color(0xFFE65100))
-        : (isDark ? const Color(0xFFE0B44A) : const Color(0xFF9E5A00));
-    final alphaColor = alphad
-        ? (isDark ? const Color(0xFFFF8A80) : const Color(0xFFC62828))
-        : (isDark ? const Color(0xFFEF9A9A) : const Color(0xFFB71C1C));
+    final microSize = (height * 0.21).clamp(8.0, 10.0);
+    final microInset = hasMicro ? microSize + 4 : 0.0;
 
     return Material(
-      color: bgColor,
-      elevation: def.dark ? 0.5 : 1.5,
-      shadowColor: Colors.black38,
-      borderRadius: BorderRadius.circular(8),
+      color: bg,
+      elevation: role == _KeyRole.digit || role == _KeyRole.operator ? 1.5 : 0,
+      shadowColor: Colors.black.withValues(alpha: 0.25),
+      borderRadius: BorderRadius.circular(radius),
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(radius),
+        splashColor: fg.withValues(alpha: 0.12),
         onTap: onTap,
         child: Stack(
-          alignment: Alignment.center,
           children: [
             if (hasMicro)
               Positioned(
-                top: 1.5,
-                left: 3,
-                right: 3,
+                top: 3,
+                left: 5,
+                right: 5,
                 child: Row(
-                  mainAxisAlignment: def.shiftLabel != null && def.alphaLabel != null
+                  mainAxisAlignment:
+                      def.shiftLabel != null && def.alphaLabel != null
                       ? MainAxisAlignment.spaceBetween
                       : (def.alphaLabel != null
-                          ? MainAxisAlignment.end
-                          : MainAxisAlignment.center),
+                            ? MainAxisAlignment.end
+                            : MainAxisAlignment.center),
                   children: [
                     if (def.shiftLabel != null)
                       Flexible(
@@ -349,9 +477,12 @@ class _KeyButton extends StatelessWidget {
                           child: Text(
                             def.shiftLabel!,
                             style: TextStyle(
-                              fontSize: 8.5,
-                              fontWeight: shifted ? FontWeight.bold : FontWeight.w500,
-                              color: shiftColor,
+                              fontSize: microSize,
+                              height: 1.0,
+                              fontWeight: shifted
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                              color: palette.shiftHint(active: shifted),
                             ),
                           ),
                         ),
@@ -363,9 +494,12 @@ class _KeyButton extends StatelessWidget {
                           child: Text(
                             def.alphaLabel!,
                             style: TextStyle(
-                              fontSize: 8.5,
-                              fontWeight: alphad ? FontWeight.bold : FontWeight.w500,
-                              color: alphaColor,
+                              fontSize: microSize,
+                              height: 1.0,
+                              fontWeight: alphad
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                              color: palette.alphaHint(active: alphad),
                             ),
                           ),
                         ),
@@ -373,23 +507,13 @@ class _KeyButton extends StatelessWidget {
                   ],
                 ),
               ),
-            Padding(
-              padding: EdgeInsets.only(
-                top: hasMicro ? (compact ? 9 : 11) : 0,
-                left: 2,
-                right: 2,
-                bottom: 1,
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: compact ? 13 : 17,
-                    fontWeight: def.dark ? FontWeight.w500 : FontWeight.w600,
-                    color: fgColor,
-                  ),
+            Positioned.fill(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  top: microInset,
+                  bottom: hasMicro ? 2 : 0,
                 ),
+                child: Center(child: _keyContent(fg, microInset)),
               ),
             ),
           ],
@@ -397,4 +521,272 @@ class _KeyButton extends StatelessWidget {
       ),
     );
   }
+
+  Widget _keyContent(Color fg, double microInset) {
+    if (def.action == 'left' ||
+        def.action == 'right' ||
+        def.action == 'up' ||
+        def.action == 'down') {
+      return Icon(
+        _arrowIcon,
+        size: (height - microInset).clamp(14.0, 22.0),
+        color: fg,
+      );
+    }
+    if (def.label == '□/□') {
+      return _FractionGlyph(
+        color: fg,
+        size: (height - microInset).clamp(14.0, 22.0),
+      );
+    }
+    if (def.label == '×10ˣ') {
+      // Drawn as a raised "x": the modifier-letter glyph is missing from many
+      // fonts and renders as a box.
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '×10',
+              style: TextStyle(
+                fontSize: fontSize * 0.92,
+                height: 1.0,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.only(top: fontSize * 0.06),
+              child: Text(
+                'x',
+                style: TextStyle(
+                  fontSize: fontSize * 0.6,
+                  height: 1.0,
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        label,
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: fontSize,
+          height: 1.0,
+          fontWeight: _role == _KeyRole.function || _role == _KeyRole.control
+              ? FontWeight.w500
+              : FontWeight.w700,
+          letterSpacing: _role == _KeyRole.function ? 0.1 : 0,
+          color: fg,
+        ),
+      ),
+    );
+  }
+
+  IconData get _arrowIcon {
+    switch (def.action) {
+      case 'left':
+        return Icons.keyboard_arrow_left_rounded;
+      case 'right':
+        return Icons.keyboard_arrow_right_rounded;
+      case 'up':
+        return Icons.keyboard_arrow_up_rounded;
+      default:
+        return Icons.keyboard_arrow_down_rounded;
+    }
+  }
+}
+
+/// Drawn fraction template: two small boxes above and below a rule. Replaces
+/// the "□/□" glyphs, which show up as tofu on fonts without those symbols.
+class _FractionGlyph extends StatelessWidget {
+  final Color color;
+  final double size;
+
+  const _FractionGlyph({required this.color, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final box = BoxDecoration(
+      border: Border.all(color: color, width: 1.2),
+      borderRadius: BorderRadius.circular(1.5),
+    );
+    final w = size * 0.78;
+    final h = size * 0.26;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: w, height: h, decoration: box),
+        Container(
+          width: w * 1.15,
+          height: 1.2,
+          margin: const EdgeInsets.symmetric(vertical: 1.6),
+          color: color,
+        ),
+        Container(width: w, height: h, decoration: box),
+      ],
+    );
+  }
+}
+
+class _Palette {
+  final bool isDark;
+  final Color digitBg;
+  final Color digitFg;
+  final Color operatorBg;
+  final Color operatorFg;
+  final Color functionBg;
+  final Color functionFg;
+  final Color controlBg;
+  final Color controlFg;
+  final Color equalsBg;
+  final Color equalsFg;
+  final Color delBg;
+  final Color delFg;
+  final Color acBg;
+  final Color acFg;
+  final Color shiftBg;
+  final Color shiftFg;
+  final Color alphaBg;
+  final Color alphaFg;
+  final Color shiftHintIdle;
+  final Color alphaHintIdle;
+
+  const _Palette({
+    required this.isDark,
+    required this.digitBg,
+    required this.digitFg,
+    required this.operatorBg,
+    required this.operatorFg,
+    required this.functionBg,
+    required this.functionFg,
+    required this.controlBg,
+    required this.controlFg,
+    required this.equalsBg,
+    required this.equalsFg,
+    required this.delBg,
+    required this.delFg,
+    required this.acBg,
+    required this.acFg,
+    required this.shiftBg,
+    required this.shiftFg,
+    required this.alphaBg,
+    required this.alphaFg,
+    required this.shiftHintIdle,
+    required this.alphaHintIdle,
+  });
+
+  factory _Palette.of(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final scheme = theme.colorScheme;
+    if (isDark) {
+      return _Palette(
+        isDark: true,
+        digitBg: const Color(0xFF2C333D),
+        digitFg: const Color(0xFFF3F6FA),
+        operatorBg: const Color(0xFF35405A),
+        operatorFg: const Color(0xFFBBD3FF),
+        functionBg: const Color(0xFF20262E),
+        functionFg: const Color(0xFFD7DEE8),
+        controlBg: const Color(0xFF272E38),
+        controlFg: const Color(0xFFCFD8E4),
+        equalsBg: scheme.primary,
+        equalsFg: scheme.onPrimary,
+        delBg: const Color(0xFF8A4B12),
+        delFg: const Color(0xFFFFE0BE),
+        acBg: const Color(0xFF8C2F2F),
+        acFg: const Color(0xFFFFDAD6),
+        shiftBg: const Color(0xFF7A5A05),
+        shiftFg: const Color(0xFFFFE9A8),
+        alphaBg: const Color(0xFF7A2A38),
+        alphaFg: const Color(0xFFFFD9DD),
+        shiftHintIdle: const Color(0xFFD8B24C),
+        alphaHintIdle: const Color(0xFFE79494),
+      );
+    }
+    return _Palette(
+      isDark: false,
+      digitBg: Colors.white,
+      digitFg: const Color(0xFF131A22),
+      operatorBg: const Color(0xFFDCE8F8),
+      operatorFg: const Color(0xFF12406F),
+      functionBg: const Color(0xFFEDF1F6),
+      functionFg: const Color(0xFF29323E),
+      controlBg: const Color(0xFFE3E9F1),
+      controlFg: const Color(0xFF2C3846),
+      equalsBg: scheme.primary,
+      equalsFg: scheme.onPrimary,
+      delBg: const Color(0xFFF6B45E),
+      delFg: const Color(0xFF3A2408),
+      acBg: const Color(0xFFE8726C),
+      acFg: const Color(0xFF3A0B08),
+      shiftBg: const Color(0xFFFFD65A),
+      shiftFg: const Color(0xFF3A2A00),
+      alphaBg: const Color(0xFFF6A9A0),
+      alphaFg: const Color(0xFF42100C),
+      shiftHintIdle: const Color(0xFF9A6A00),
+      alphaHintIdle: const Color(0xFFB33A3A),
+    );
+  }
+
+  Color backgroundFor(_KeyRole role, {bool active = false}) {
+    switch (role) {
+      case _KeyRole.digit:
+        return digitBg;
+      case _KeyRole.operator:
+        return operatorBg;
+      case _KeyRole.function:
+        return functionBg;
+      case _KeyRole.control:
+        return controlBg;
+      case _KeyRole.equals:
+        return equalsBg;
+      case _KeyRole.del:
+        return delBg;
+      case _KeyRole.ac:
+        return acBg;
+      case _KeyRole.shift:
+        return active ? const Color(0xFFFFC22E) : shiftBg;
+      case _KeyRole.alpha:
+        return active ? const Color(0xFFF07C6E) : alphaBg;
+    }
+  }
+
+  Color foregroundFor(_KeyRole role, {bool active = false}) {
+    switch (role) {
+      case _KeyRole.digit:
+        return digitFg;
+      case _KeyRole.operator:
+        return operatorFg;
+      case _KeyRole.function:
+        return functionFg;
+      case _KeyRole.control:
+        return controlFg;
+      case _KeyRole.equals:
+        return equalsFg;
+      case _KeyRole.del:
+        return delFg;
+      case _KeyRole.ac:
+        return acFg;
+      case _KeyRole.shift:
+        return active ? const Color(0xFF241A00) : shiftFg;
+      case _KeyRole.alpha:
+        return active ? const Color(0xFF2A0806) : alphaFg;
+    }
+  }
+
+  Color shiftHint({bool active = false}) =>
+      active ? const Color(0xFFFFC22E) : shiftHintIdle;
+
+  Color alphaHint({bool active = false}) =>
+      active ? const Color(0xFFF07C6E) : alphaHintIdle;
 }
